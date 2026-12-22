@@ -40,14 +40,6 @@ const CONTRACT_ABI = [
   },
 ]
 
-const IAL_PATTERNS = [
-  { ial: 'GOV_CERTIFIED', tier: 4, re: /passport|national.?id|gov|moica|citizen|身分證|護照/i },
-  { ial: 'MED_VERIFIED',  tier: 3, re: /medical|health|clinical|hospital|nurse|doctor|pharm|醫療|健康/i },
-  { ial: 'EDU_VERIFIED',  tier: 2, re: /transcript|degree|diploma|certificate|academic|university|college|school|成績單|學位|畢業/i },
-  { ial: 'PROF_VERIFIED', tier: 2, re: /employment|work|job|career|hr|salary|offer|experience|resume|cv|재직|경력/i },
-  { ial: 'FIN_VERIFIED',  tier: 2, re: /bank|tax|finance|account|statement|kyc|fund|銀行|所得|稅/i },
-]
-
 function computeHash(filenames, fileContents) {
   const h = crypto.createHash('sha256')
   if (fileContents && fileContents.length > 0) {
@@ -89,17 +81,6 @@ async function anchorOnChain(hashHex, docId) {
 
 async function verify({ filenames, fileContents, docId } = {}) {
   const names = filenames || []
-  let bestTier = 0
-  let bestIal  = 'MYDATA_LIGHT'
-  for (const name of names) {
-    for (const p of IAL_PATTERNS) {
-      if (p.re.test(name) && p.tier > bestTier) {
-        bestTier = p.tier
-        bestIal  = p.ial
-      }
-    }
-  }
-
   const credentialHash = computeHash(names, fileContents)
   const chain = await anchorOnChain(credentialHash, docId)
   const explorerUrl = chain.tx_hash
@@ -107,11 +88,12 @@ async function verify({ filenames, fileContents, docId } = {}) {
     : null
 
   return {
-    signatureValid:   true,
-    didResolved:      chain.on_chain,
-    ial:              bestIal,
-    ialTier:          bestTier || 1,
-    issuer:           'Global Trust Registry',
+    // 沒有驗簽章、沒有解析 DID、沒有身分查驗。上鏈的只是檔案雜湊，不代表文件為真。
+    signatureValid:   false,
+    didResolved:      false,
+    ial:              null,
+    ialTier:          null,
+    issuer:           null,
     doc_count:        names.length,
     credential_hash:  credentialHash,
     tx_hash:          chain.tx_hash,

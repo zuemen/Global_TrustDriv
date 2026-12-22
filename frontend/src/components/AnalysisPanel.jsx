@@ -27,14 +27,14 @@ export default function AnalysisPanel({ result }) {
 
   const score = trust.score ?? '--'
   const level = trust.level ?? t('evalPending')
-  const ial = trust.ial ?? 'IAL 0'
+  const ial = trust.ial ?? '未查驗'
   const stars = Math.max(0, Math.min(5, advantage.stars ?? 0))
   const metrics = analysis.converted_metrics ?? {
     val: '--',
     system: 'Pending',
     detail: 'Detailed metrics will appear after analysis.',
   }
-  const stdInfo = analysis.standard_info ?? { code: 'N/A' }
+  const stdCode = analysis.standard_info?.code ?? '未比對標準'
   const redacted = (analysis.redacted_credentials ?? [])
     .map((item) => `[FILE: ${item.name}]\n${item.content}`)
     .join('\n\n---\n\n')
@@ -79,15 +79,15 @@ export default function AnalysisPanel({ result }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <MetricCard
               label="Approval probability"
-              value={`${stars}/5`}
-              hint={advantage.analysis ?? 'Model-generated confidence summary.'}
+              value={advantage.stars == null ? '--' : `${stars}/5`}
+              hint={advantage.analysis ?? 'No assessment is performed.'}
               accent="text-cyan-200"
               border="border-cyan-400/12"
             />
             <MetricCard
               label="Identity assurance"
               value={ial}
-              hint={`Standard code: ${stdInfo.code}`}
+              hint={`Standard code: ${stdCode}`}
               accent="text-emerald-200"
               border="border-emerald-400/12"
             />
@@ -125,15 +125,15 @@ export default function AnalysisPanel({ result }) {
             </h3>
           </div>
           <span className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
-            {stdInfo.code}
+            {stdCode}
           </span>
         </div>
 
         <div className="mt-5 grid gap-4">
           <MetricCard
             label="Converted metric"
-            value={metrics.val}
-            hint={metrics.system}
+            value={metrics.val ?? '--'}
+            hint={metrics.system ?? metrics.detail}
             accent="text-white"
           />
 

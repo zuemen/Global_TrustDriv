@@ -9,27 +9,10 @@ import httpx
 
 API_BASE = "https://api.vaultsage.ai/api/v1"
 
-GOAL_STANDARDS = {
-    "University Study":       {"name": "UNESCO WRL / ECTS",            "code": "EDU-WRL-2026"},
-    "Employment":             {"name": "OPEN BADGES 3.0 / IEEE 1484",  "code": "JOB-OB-3.0"},
-    "Healthcare License":     {"name": "HL7 FHIR R4 / PRACTITIONER",  "code": "MED-FHIR-R4"},
-    "Digital Nomad Visa":     {"name": "FATF AML / ISO 20022",         "code": "FIN-FATF-R16"},
-    "Banking Setup":          {"name": "WOLFSBERG KYC / ISO 20022",    "code": "FIN-KYC-WOLF"},
-    "Talent Pass":            {"name": "ILO ISCO-08 / UNESCO ISCED",   "code": "TLT-ISCO-08"},
-    "Skilled Migration Visa": {"name": "ILO ISCO-08 / ANZSCO",         "code": "MIG-ISCO-ANZ"},
-    "Exchange Program":       {"name": "UNESCO / ERASMUS+ ECTS",        "code": "EDU-EX-2026"},
-}
-
-GOAL_METRICS = {
-    "University Study":       {"val": "3.92 / 4.0",      "system": "WES Equivalent",    "detail": "Percentile: Top 5%"},
-    "Employment":             {"val": "L7 Architect",     "system": "IEEE 1484.20.1",    "detail": "Skill Match: 94%"},
-    "Healthcare License":     {"val": "Practitioner R1",  "system": "HL7 FHIR R4",       "detail": "EU Reciprocity: Full"},
-    "Digital Nomad Visa":     {"val": "$65,000 USD",      "system": "ISO 20022 / AML",   "detail": "KYC Status: Verified"},
-    "Banking Setup":          {"val": "Tier 1 Private",   "system": "Wolfsberg KYC",     "detail": "Risk Level: Low"},
-    "Talent Pass":            {"val": "O-1A Aligned",     "system": "ILO ISCO-08",       "detail": "Expertise: Verified"},
-    "Skilled Migration Visa": {"val": "Points: 95/100",   "system": "ANZSCO / NZQF",     "detail": "Priority Processing"},
-    "Exchange Program":       {"val": "Credits: 60 ECTS", "system": "ERASMUS+ Standard", "detail": "Mobility Ready"},
-}
+# 與 services/vaultsage.js 相同：本專案沒有查驗文件的能力，不回傳標準名稱與換算指標。
+DEMO_LABEL = "示範資料，未查驗文件"
+DEMO_STANDARD = {"name": DEMO_LABEL, "code": None}
+DEMO_METRICS = {"val": None, "system": None, "detail": DEMO_LABEL}
 
 PII_PATTERNS = [
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),                                          "***-**-****"),
@@ -152,9 +135,6 @@ async def process_documents(
     target_country: str,
     goal: str,
 ) -> dict:
-    standard = GOAL_STANDARDS.get(goal, {"name": "ISO 27001", "code": "ISO-STD"})
-    metrics   = GOAL_METRICS.get(goal,   {"val": "Verified",   "system": "Standard", "detail": "Compliance OK"})
-
     print(f"[VaultSage] Uploading {len(files)} file(s)…")
     file_ids = []
     for f in files:
@@ -168,17 +148,14 @@ async def process_documents(
 
     n = len(files)
     prompt = (
-        f"You are a certified international credential authentication system.\n"
+        f"You are an assistant writing an informal summary of uploaded files. You cannot verify authenticity.\n"
         f"Analyze {'the ' + str(n) + ' uploaded credential documents' if n > 1 else 'the uploaded credential document'} "
         f"for the purpose of \"{goal}\" in \"{target_country}\".\n"
-        f"Applicable standard: {standard['name']} ({standard['code']}).\n\n"
-        f"Provide a structured analysis:\n"
-        f"1. DOCUMENT SUMMARY: What credentials/documents are present and their key details\n"
-        f"2. COMPLIANCE CHECK: Whether they fully meet {target_country}'s requirements for {goal}\n"
-        f"3. STRENGTHS: Top 3 positive indicators found in the documents\n"
-        f"4. GAPS: Missing elements or concerns (if any)\n"
-        f"5. VERDICT: APPROVED / CONDITIONAL / INSUFFICIENT — with a one-sentence justification\n\n"
-        f"Be concise, professional, and jurisdiction-specific to {target_country}."
+        f"Provide a structured summary:\n"
+        f"1. DOCUMENT SUMMARY: What the files actually contain (say so plainly if they are unrelated to {goal})\n"
+        f"2. RELEVANCE: Which files look relevant to {goal} in {target_country}\n"
+        f"3. GAPS: Missing elements or concerns (if any)\n\n"
+        f"Do not approve, certify, score, or state that any document is authentic or compliant. Be concise."
     )
 
     print("[VaultSage] Running AI analysis…")
@@ -194,15 +171,15 @@ async def process_documents(
     doc_id = _rand_doc_id()
     redacted_credentials = [
         {"name": f["filename"],
-         "content": f"[VaultSage AI Report — {f['filename']}]\n\n{redact_pii(analysis_text)}"}
+         "content": f"[{DEMO_LABEL}｜AI 摘要 — {f['filename']}]\n\n{redact_pii(analysis_text)}"}
         for f in files
     ]
 
     return {
         "doc_id":               doc_id,
-        "standard_info":        standard,
-        "converted_metrics":    metrics,
-        "advantage_analysis":   analysis_text,
+        "standard_info":        DEMO_STANDARD,
+        "converted_metrics":    DEMO_METRICS,
+        "advantage_analysis":   f"[{DEMO_LABEL}]\n\n{analysis_text}",
         "redacted_credentials": redacted_credentials,
         "vault_file_ids":       file_ids,
         "vault_chat_id":        chat_id,

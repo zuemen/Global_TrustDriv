@@ -33,30 +33,31 @@ export default function ShareBanner({ shareLink, vaultShareLink, result }) {
       h2{margin:24px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:#0369a1}
       pre{white-space:pre-wrap;font-family:inherit;line-height:1.7;font-size:13px;color:#334155}
       .footer{margin-top:32px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8}
+      .demo{margin:0 0 20px;padding:14px 18px;border:3px solid #b45309;background:#fef3c7;color:#78350f;font-size:20px;font-weight:900;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       @media print{button{display:none}}
     </style></head><body>
+      <div class="demo">示範資料，未查驗文件<br>Demo printout. Documents NOT verified. Not a certificate.</div>
       <div class="top">
         <div>
           <h1>GLOBAL TRUSTDRIVE</h1>
-          <div class="sub">Trust Passport - AI Native Credential Certificate</div>
+          <div class="sub">Trust Passport - layout demo, not a certificate</div>
         </div>
         <div>
-          <div class="score">${esc(trust?.score)}</div>
+          <div class="score">${esc(trust?.score ?? '--')}</div>
           <div class="level">${esc(trust?.level)}</div>
         </div>
       </div>
       <h2>Identity Assurance</h2>
-      <p>IAL: ${esc(trust?.ial)} &nbsp;|&nbsp; Standard: ${esc(analysis?.standard_info?.name)} (${esc(analysis?.standard_info?.code)})</p>
-      <p>${'★'.repeat(adv.stars ?? 0)}${'☆'.repeat(5 - (adv.stars ?? 0))}</p>
+      <p>IAL: ${esc(trust?.ial ?? '未查驗')} &nbsp;|&nbsp; Standard: ${esc(analysis?.standard_info?.name)}</p>
       <p>${esc(adv.analysis)}</p>
       <h2>AI Analysis</h2>
       <pre>${esc(analysis?.advantage_analysis)}</pre>
       <h2>Metrics</h2>
-      <p><strong>${esc(analysis?.converted_metrics?.val)}</strong> | ${esc(analysis?.converted_metrics?.system)}</p>
+      <p><strong>${esc(analysis?.converted_metrics?.val ?? '--')}</strong></p>
       <p>${esc(analysis?.converted_metrics?.detail)}</p>
       <div class="footer">
         Generated: ${new Date().toISOString()} | Document ID: ${esc(analysis?.doc_id)}<br>
-        Global TrustDrive - reference only, official verification still required.
+        Global TrustDrive - 示範資料，未查驗文件. No verification of any kind was performed.
       </div>
       <script>setTimeout(()=>window.print(),300)</script>
     </body></html>`)

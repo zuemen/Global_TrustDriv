@@ -201,7 +201,7 @@ export default function SharePage() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1600px] grid-cols-1 gap-8 px-4 py-6 md:px-8 xl:grid-cols-12">
+      <main className="mx-auto grid max-w-[1600px] grid-cols-1 gap-8 px-4 pb-20 pt-6 md:px-8 xl:grid-cols-12">
         <section className="space-y-6 xl:col-span-8">
           <div className="rounded-[2rem] border border-white/6 bg-slate-900/75 p-6 shadow-2xl shadow-black/20 backdrop-blur-xl md:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -213,13 +213,13 @@ export default function SharePage() {
                   {docData.goal} for {docData.target_country}
                 </h2>
                 <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 md:text-base">
-                  Verify the credential summary, review redacted evidence, and ask the AI assistant for next-step guidance.
+                  示範資料，未查驗文件。This page only shows an AI-written summary; nothing here confirms that a document is genuine.
                 </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <StatCard label="Trust score" value={trust.score ?? '--'} hint={trust.level ?? 'Pending'} />
-                <StatCard label="IAL" value={trust.ial ?? '--'} hint={stdInfo.code ?? 'N/A'} />
+                <StatCard label="IAL" value={trust.ial ?? '--'} hint={stdInfo.name ?? 'N/A'} />
               </div>
             </div>
 
@@ -292,13 +292,13 @@ export default function SharePage() {
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-xl">
                 <p className="text-[10px] font-black uppercase tracking-[0.28em] text-slate-500">
-                  Verification
+                  Share
                 </p>
                 <h3 className="mt-2 text-xl font-black text-white">
                   Scan or copy the public link
                 </h3>
                 <p className="mt-3 text-sm leading-7 text-slate-400">
-                  The QR code points to this exact report URL for external review.
+                  The QR code points to this exact report URL only. It does not verify the documents.
                 </p>
               </div>
               <div className="rounded-[1.5rem] border border-white/6 bg-white p-4">

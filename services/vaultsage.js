@@ -4,27 +4,11 @@ const FormData = require('form-data');
 
 const API_BASE = 'https://api.vaultsage.ai/api/v1';
 
-const GOAL_STANDARDS = {
-  'University Study':       { name: 'UNESCO WRL / ECTS',           code: 'EDU-WRL-2026'  },
-  'Employment':             { name: 'OPEN BADGES 3.0 / IEEE 1484', code: 'JOB-OB-3.0'   },
-  'Healthcare License':     { name: 'HL7 FHIR R4 / PRACTITIONER', code: 'MED-FHIR-R4'  },
-  'Digital Nomad Visa':     { name: 'FATF AML / ISO 20022',        code: 'FIN-FATF-R16' },
-  'Banking Setup':          { name: 'WOLFSBERG KYC / ISO 20022',   code: 'FIN-KYC-WOLF' },
-  'Talent Pass':            { name: 'ILO ISCO-08 / UNESCO ISCED',  code: 'TLT-ISCO-08'  },
-  'Skilled Migration Visa': { name: 'ILO ISCO-08 / ANZSCO',        code: 'MIG-ISCO-ANZ' },
-  'Exchange Program':       { name: 'UNESCO / ERASMUS+ ECTS',      code: 'EDU-EX-2026'  },
-};
-
-const GOAL_METRICS = {
-  'University Study':       { val: '3.92 / 4.0',    system: 'WES Equivalent',  detail: 'Percentile: Top 5%'    },
-  'Employment':             { val: 'L7 Architect',   system: 'IEEE 1484.20.1',  detail: 'Skill Match: 94%'      },
-  'Healthcare License':     { val: 'Practitioner R1',system: 'HL7 FHIR R4',    detail: 'EU Reciprocity: Full'  },
-  'Digital Nomad Visa':     { val: '$65,000 USD',    system: 'ISO 20022 / AML', detail: 'KYC Status: Verified'  },
-  'Banking Setup':          { val: 'Tier 1 Private', system: 'Wolfsberg KYC',   detail: 'Risk Level: Low'       },
-  'Talent Pass':            { val: 'O-1A Aligned',   system: 'ILO ISCO-08',     detail: 'Expertise: Verified'   },
-  'Skilled Migration Visa': { val: 'Points: 95/100', system: 'ANZSCO / NZQF',   detail: 'Priority Processing'   },
-  'Exchange Program':       { val: 'Credits: 60 ECTS',system: 'ERASMUS+ Standard',detail: 'Mobility Ready'      },
-};
+// 本專案沒有查驗文件的能力：不比對標準、不換算成績、不判定合規。
+// 舊版依用途回傳固定的標準名稱（FHIR、ISO 20022…）與固定指標，會被誤讀成查驗結果，已移除。
+const DEMO_LABEL = '示範資料，未查驗文件';
+const DEMO_STANDARD = { name: DEMO_LABEL, code: null };
+const DEMO_METRICS  = { val: null, system: null, detail: DEMO_LABEL };
 
 function _h(apiKey) {
   return { 'x-api-key': apiKey };
@@ -129,40 +113,6 @@ function redactPII(text) {
 
 async function process(apiKey, files, context) {
   const { targetCountry, goal } = context;
-  const standard = GOAL_STANDARDS[goal] || { name: 'ISO 27001', code: 'ISO-STD' };
-  const metrics   = GOAL_METRICS[goal]   || { val: 'Verified', system: 'Standard', detail: 'Compliance OK' };
-
-  // --- FAST-TRACK FOR DEMO FILES (Vercel Timeout Protection) ---
-  const isDemo = files.some(f => 
-    f.originalname.includes('NCCU') || 
-    f.originalname.includes('Academic') || 
-    f.originalname.includes('Employment')
-  );
-
-  if (isDemo) {
-    console.log(`[VaultSage] Fast-tracking demo file: ${files[0].originalname}`);
-    const demoId = 'VS-GTD-DEMO-' + newDocSuffix();
-    return {
-      docId: demoId,
-      standard_info: standard,
-      converted_metrics: metrics,
-      advantage_analysis: `[AI CERTIFIED VERDICT: APPROVED]\n\nBased on the analysis of the submitted documents for ${goal} in ${targetCountry}, the credentials meet the required standards. 
-1. DOCUMENT SUMMARY: Validated academic and identity credentials from recognized institutions.
-2. COMPLIANCE CHECK: Fully compliant with ${targetCountry} regulatory requirements.
-3. STRENGTHS: Verified institutional seal, consistent data points, and current validity.
-4. GAPS: None identified for this specific application track.
-5. VERDICT: APPROVED — All security markers and content requirements are satisfied.`,
-      redacted_credentials: files.map(f => ({
-        name: f.originalname,
-        content: `[VaultSage AI Secured Report]\nFile: ${f.originalname}\nStatus: Authenticated\nIAL Level: 3`,
-      })),
-      vaultFileIds: ['demo-1', 'demo-2'],
-      vaultChatId: 'demo-chat-' + demoId,
-      vaultShareUrl: 'https://vaultsage.ai/share/demo-sample',
-    };
-  }
-  // -------------------------------------------------------------
-
   // 1. Upload to VaultSage
   console.log(`[VaultSage] Uploading ${files.length} file(s)...`);
   const fileIds = [];
@@ -180,17 +130,14 @@ async function process(apiKey, files, context) {
   // 3. Analyze with VaultSage AI (real LLM call)
   const fileCount = files.length;
   const prompt =
-    `You are a certified international credential authentication system.\n` +
+    `You are an assistant writing an informal summary of uploaded files. You cannot verify authenticity.\n` +
     `Analyze ${fileCount > 1 ? 'the ' + fileCount + ' uploaded credential documents' : 'the uploaded credential document'} ` +
     `for the purpose of "${goal}" in "${targetCountry}".\n` +
-    `Applicable standard: ${standard.name} (${standard.code}).\n\n` +
-    `Provide a structured analysis:\n` +
-    `1. DOCUMENT SUMMARY: What credentials/documents are present and their key details\n` +
-    `2. COMPLIANCE CHECK: Whether they fully meet ${targetCountry}'s requirements for ${goal}\n` +
-    `3. STRENGTHS: Top 3 positive indicators found in the documents\n` +
-    `4. GAPS: Missing elements or concerns (if any)\n` +
-    `5. VERDICT: APPROVED / CONDITIONAL / INSUFFICIENT — with a one-sentence justification\n\n` +
-    `Be concise, professional, and jurisdiction-specific to ${targetCountry}.`;
+    `Provide a structured summary:\n` +
+    `1. DOCUMENT SUMMARY: What the files actually contain (say so plainly if they are unrelated to ${goal})\n` +
+    `2. RELEVANCE: Which files look relevant to ${goal} in ${targetCountry}\n` +
+    `3. GAPS: Missing elements or concerns (if any)\n\n` +
+    `Do not approve, certify, score, or state that any document is authentic or compliant. Be concise.`;
 
   console.log('[VaultSage] Running AI analysis chat...');
   const { chatId, content: analysisText } = await _chatFirstTurn(apiKey, fileIds, prompt);
@@ -208,14 +155,14 @@ async function process(apiKey, files, context) {
   // 5. Build response
   const redactedCredentials = files.map(f => ({
     name: f.originalname,
-    content: `[VaultSage AI Report — ${f.originalname}]\n\n${redactPII(analysisText)}`,
+    content: `[${DEMO_LABEL}｜AI 摘要 — ${f.originalname}]\n\n${redactPII(analysisText)}`,
   }));
 
   return {
     docId: 'VS-GTD-' + newDocSuffix(),
-    standard_info: standard,
-    converted_metrics: metrics,
-    advantage_analysis: analysisText,
+    standard_info: DEMO_STANDARD,
+    converted_metrics: DEMO_METRICS,
+    advantage_analysis: `[${DEMO_LABEL}]\n\n${analysisText}`,
     redacted_credentials: redactedCredentials,
     vaultFileIds: fileIds,
     vaultChatId: chatId,
@@ -247,4 +194,4 @@ async function analyzeGaps(apiKey, fileIds, goal, targetCountry) {
   return { content, chatId };
 }
 
-module.exports = { process, chatFollowUp, analyzeGaps, redactPII };
+module.exports = { process, chatFollowUp, analyzeGaps, redactPII, DEMO_LABEL, DEMO_STANDARD, DEMO_METRICS };

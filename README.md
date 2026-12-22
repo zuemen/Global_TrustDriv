@@ -1,23 +1,29 @@
 # Global TrustDrive 7.0
-### AI-Native Cross-Border Credential Notary · Powered by VaultSage
+### AI document-summary demo · Powered by VaultSage
 
 > Built for the **NURIE.AI Visionary AI 2026 Competition** `#vaultsage`
+
+> **示範資料，未查驗文件。** This is a hackathon demo. It does **not** verify documents, and nothing it outputs is a certificate, an approval or a compliance decision.
 
 ---
 
 ## The Problem
 
-Over **100,000 Taiwanese and Korean** students, professionals, and digital nomads spend **40+ hours per application** gathering, verifying, and formatting credentials for overseas study, work visas, and healthcare licensing — without knowing what's missing until rejection.
+People applying for overseas study, work visas or licences have to collect many documents and often do not know what is missing.
 
-## The Solution
+## What the demo does
 
-Global TrustDrive is a **VaultSage-powered credential intelligence platform** that:
+- Uploads files to VaultSage and shows an AI-written summary
+- Asks the AI to suggest documents that may be missing (Gap Advisor)
+- Creates a share page and a printable page, both labelled as demo output
 
-- Authenticates documents in **under 5 minutes** using AI
-- Provides **jurisdiction-specific compliance analysis** for 9 countries
-- Identifies **missing documents** with AI-guided remediation steps (Gap Advisor)
-- Generates **shareable, tamper-evident credential reports** (SmartDrop™)
-- Produces **printable Trust Passports** for official submission
+## 限制（請先讀）
+
+- **沒有查驗任何文件**：不驗簽章、不驗身分、不向發證機關查詢，也看不出偽造。
+- **沒有實作任何標準**：不做 FHIR、ISO 20022、FATF、Open Badges、WES 等比對或換算；信任分數、IAL、標準與換算指標一律空白（`null`）。
+- **報告與分享連結沒有防竄改**：沒有數位簽章。設定了上鏈金鑰時，只會把檔案雜湊寫到 Sepolia 測試網；那只證明某個時間有過這個雜湊，不代表文件為真。
+- **AI 摘要可能出錯**，包含缺件建議、主管機關與辦理時間；請以官方公告為準。
+- **不要上傳真實個資**：檔案會送到第三方 VaultSage；遮蔽只靠簡單的文字規則，會漏。
 
 ---
 
@@ -25,10 +31,10 @@ Global TrustDrive is a **VaultSage-powered credential intelligence platform** th
 
 | Layer    | Technology |
 |----------|-----------|
-| Backend  | Python 3.11 · FastAPI · httpx (async) |
+| Backend  | Node.js · Express (`index.js`); a Python 3.11 · FastAPI version is in `backend/` |
 | Frontend | React 18 · Vite · Tailwind CSS |
 | AI       | VaultSage API (upload, process, chat, share) |
-| Storage  | JSON persistence (7-day TTL) |
+| Storage  | Vercel KV (Node) or JSON file (Python), 7-day TTL |
 | i18n     | English · 中文 · 한국어 |
 
 ---
@@ -39,10 +45,10 @@ Global TrustDrive is a **VaultSage-powered credential intelligence platform** th
 |---------|----------|-------|
 | File Upload | `POST /files/` | Upload credential documents |
 | Processing Status | `POST /files/processing-status` | Poll until AI processing completes |
-| AI Analysis | `POST /chat/message/v2` | Jurisdiction-specific credential analysis |
-| Gap Advisor | `POST /chat/message/v2` | Missing document identification |
+| AI Analysis | `POST /chat/message/v2` | Document summary |
+| Gap Advisor | `POST /chat/message/v2` | Suggested missing documents |
 | AI Chat | `POST /chat/message/v2` | Follow-up Q&A on credentials |
-| Share | `POST /share/` | Create tamper-evident share links |
+| Share | `POST /share/` | Create share links |
 
 ---
 
@@ -66,31 +72,35 @@ npm run dev          # dev server at http://localhost:5173
 npm run build        # build → backend serves at http://localhost:8000
 ```
 
+### Test
+```bash
+npm install && npm test   # no network, no real key needed
+```
+
 ---
 
 ## Features
 
-### AI Notary
-Upload any credential document (PDF, JPEG, PNG, DOCX) and get a complete AI analysis in minutes, including compliance verdict (APPROVED / CONDITIONAL / INSUFFICIENT), strengths, and gaps.
+### AI summary
+Upload files (PDF, JPEG, PNG, DOCX, TXT) and get an AI-written summary. No verdict or score is given.
 
 ### Gap Advisor
-AI identifies every missing document for your specific goal + country combination, with official authority names, websites, and processing times.
+AI suggests documents that may be missing for the chosen goal and country. The output is not checked against official sources.
 
 ### SmartDrop™ Viewer
-Shareable credential report with:
-- AI chat for Q&A about the documents
-- QR code for instant verification
-- 7-day secure link with expiry countdown
+Share page with AI chat, a QR code that only opens the page, and a 7-day expiry.
 
 ### Trust Passport
-One-click printable credential certificate formatted for official submission.
+One-click printable page, marked as a demo printout. It is not a certificate and not for official submission.
 
 ### Multi-Language
 Full UI in English, 中文 (Traditional Chinese), and 한국어 (Korean).
 
 ---
 
-## Supported Jurisdictions & Goals
+## Selectable countries and goals
+
+These are menu options passed to the AI prompt; there are no built-in rules for any of them.
 
 **Countries:** USA · Germany · Singapore · UK · Taiwan · South Korea · Japan · Canada · Australia
 
