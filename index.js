@@ -98,9 +98,9 @@ app.post('/api/trust-notary', upload.array('documents', 10), async (req, res) =>
       docId:        analysis.docId,
     });
 
-    // 3. Trust score — calibrated with real VaultSage AI verdict
-    const trustInfo = trustEngine.calculateCredibility(ssiResult, analysis.advantage_analysis);
-    const advantage = trustEngine.evaluateAdvantage(goal, trustInfo.score);
+    // 3. 沒有查驗就沒有分數：一律為 null 並附標示
+    const trustInfo = trustEngine.calculateCredibility();
+    const advantage = trustEngine.evaluateAdvantage();
 
     // 4. Build share URLs
     const host = req.headers.host || `localhost:${port}`;
@@ -125,6 +125,7 @@ app.post('/api/trust-notary', upload.array('documents', 10), async (req, res) =>
 
     res.json({
       success: true,
+      notice: vaultService.DEMO_LABEL,
       trust_info: { ...trustInfo, advantage },
       analysis: responseAnalysis,
       share_link: localShareLink,
@@ -150,19 +151,19 @@ app.get('/share/:docId', (req, res) => {
   res.sendFile(path.join(STATIC_ROOT, 'index.html'));
 });
 
+// 公開範例報告：只展示版面，內容不是任何文件的查驗結果。
 const DEMO_DOC = {
   analysis: {
     docId: 'VS-GTD-DEMO-TCIW', doc_id: 'VS-GTD-DEMO-TCIW',
-    standard_info:      { name: 'UNESCO WRL / ECTS', code: 'EDU-WRL-2026' },
-    converted_metrics:  { val: '3.92 / 4.0', system: 'WES Equivalent', detail: 'Percentile: Top 5%' },
-    advantage_analysis: '[AI CERTIFIED VERDICT: APPROVED]\n\n1. DOCUMENT SUMMARY: Academic transcript and degree certificate from National Chengchi University (NCCU).\n2. COMPLIANCE CHECK: Fully compliant with German university admission requirements.\n3. STRENGTHS: Verified GPA 3.8/4.0, 128 ECTS-equivalent credits, recognized institution.\n4. GAPS: None identified.\n5. VERDICT: APPROVED — All requirements satisfied.',
+    standard_info:      vaultService.DEMO_STANDARD,
+    converted_metrics:  vaultService.DEMO_METRICS,
+    advantage_analysis: `[${vaultService.DEMO_LABEL}]`,
     redacted_credentials: [
-      { name: '成績單_NCCU_Transcript.pdf', content: '[VaultSage AI Secured]\nStatus: Authenticated | IAL Level: 3' },
-      { name: 'Degree_Certificate_NCCU.pdf', content: '[VaultSage AI Secured]\nStatus: Authenticated | IAL Level: 3' },
+      { name: 'sample-transcript.pdf', content: `[${vaultService.DEMO_LABEL}] 這是版面範例，沒有對應的真實檔案。` },
     ],
-    vaultFileIds: ['demo-1', 'demo-2'], vaultChatId: 'demo-chat-TCIW',
+    vaultFileIds: [], vaultChatId: null,
   },
-  trust_info:     { score: 87, ial: 'EDU_VERIFIED', ialTier: 2, issuer: 'Global Trust Registry', signatureValid: true },
+  trust_info:     { ...trustEngine.calculateCredibility(), ialTier: null, issuer: null, signatureValid: false },
   target_country: 'Germany',
   goal:           'University Study',
   created_at:     Math.floor(Date.now() / 1000) + 86400 * 365,
@@ -176,19 +177,26 @@ app.get('/api/share-data/:docId', async (req, res) => {
   // 分享內容含使用者上傳文件的分析結果：不得被快取或被搜尋引擎收錄
   res.set('Cache-Control', 'no-store, private');
   res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  const doc = await store.get(docId);
+  // 舊版檔名快速通道存下的報告（VS-GTD-DEMO- 開頭）全是寫死的假核准，不再對外提供
+  const doc = docId.startsWith('VS-GTD-DEMO-') ? null : await store.get(docId);
 
   if (!doc) {
-    if (docId === 'VS-GTD-DEMO-TCIW') return res.json({ success: true, data: DEMO_DOC });
+    if (docId === 'VS-GTD-DEMO-TCIW') return res.json({ success: true, notice: vaultService.DEMO_LABEL, data: DEMO_DOC });
     return res.status(404).json({ success: false, error: 'Document not found or expired.' });
   }
 
   // Return with snake_case for frontend compatibility
   res.json({
     success: true,
+    notice: vaultService.DEMO_LABEL,
     data: {
-      analysis: doc.analysis,
-      trust_info: doc.trustInfo,
+      // 改版前存下的報告仍帶有假指標與假等級，輸出時一律覆蓋
+      analysis: {
+        ...doc.analysis,
+        standard_info: vaultService.DEMO_STANDARD,
+        converted_metrics: vaultService.DEMO_METRICS,
+      },
+      trust_info: trustEngine.calculateCredibility(),
       target_country: doc.targetCountry,
       goal: doc.goal,
       created_at: Math.floor(doc.createdAt / 1000),
@@ -243,10 +251,7 @@ app.post('/api/chat', aiLimiter, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid document id.' });
     }
 
-    let doc = await store.get(targetId);
-    if (!doc && targetId === 'VS-GTD-DEMO-TCIW') {
-      doc = { vaultChatId: 'demo-chat-TCIW', goal: 'University Study', targetCountry: 'Germany' };
-    }
+    const doc = await store.get(targetId);
     if (!doc) return res.status(404).json({ success: false, error: 'Document not found or expired.' });
     if (!doc.vaultChatId) return res.status(400).json({ success: false, error: 'No active VaultSage chat session.' });
 

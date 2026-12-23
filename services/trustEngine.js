@@ -1,48 +1,14 @@
-const IAL_SCORES = {
-  GOV_CERTIFIED: 40,
-  MED_VERIFIED:  35,
-  EDU_VERIFIED:  30,
-  PROF_VERIFIED: 30,
-  FIN_VERIFIED:  28,
-  MYDATA_LIGHT:  15,
-};
+const { DEMO_LABEL } = require('./vaultsage');
 
+// 舊版的分數來自檔名關鍵字與永遠為真的簽章，等級還借用了 EAL（共同準則的產品評估等級）。
+// 沒有任何查驗可以支撐分數，所以一律回 null，並附上標示文字。
 const trustEngine = {
-  calculateCredibility(ssiResult, aiVerdict = '') {
-    let score = 0;
-    const signatureValid = Boolean(ssiResult.signatureValid ?? ssiResult.signature_valid);
-    const didResolved = Boolean(ssiResult.didResolved ?? ssiResult.did_resolved);
-    const docCount = Number(ssiResult.doc_count ?? ssiResult.docCount ?? 1);
-    const ial = ssiResult.ial ?? 'MYDATA_LIGHT';
-
-    if (signatureValid) score += 30;
-    if (didResolved) score += 10;
-    score += IAL_SCORES[ial] || 10;
-    score += Math.min(Math.max(docCount - 1, 0) * 5, 10);
-
-    // Calibrate with actual VaultSage AI verdict
-    if (/\bAPPROVED\b/i.test(aiVerdict))          score = Math.min(score + 8, 100);
-    else if (/\bCONDITIONAL\b/i.test(aiVerdict))  score = Math.max(score - 5, 0);
-    else if (/\bINSUFFICIENT\b/i.test(aiVerdict)) score = Math.max(score - 15, 0);
-
-    score = Math.min(score, 100);
-    const level =
-      score >= 90 ? 'EAL6+ Sovereign' :
-      score >= 75 ? 'EAL4 Institutional' :
-      score >= 60 ? 'EAL2 Verified' :
-                    'Provisional';
-    return { score, level, ial };
+  calculateCredibility() {
+    return { score: null, level: DEMO_LABEL, ial: null };
   },
 
-  evaluateAdvantage(goal, score) {
-    const stars = score >= 90 ? 5 : score >= 75 ? 4 : score >= 60 ? 3 : 2;
-    const verdictMap = {
-      5: `Exceptional profile. VaultSage AI predicts very high approval probability for ${goal}.`,
-      4: 'Strong credential set. Minor supplemental documents may further strengthen the case.',
-      3: 'Adequate credentials. Some requirements may need clarification with the target authority.',
-      2: 'Conditional review recommended before submission.',
-    };
-    return { stars, analysis: verdictMap[stars] };
+  evaluateAdvantage() {
+    return { stars: null, analysis: DEMO_LABEL };
   },
 };
 

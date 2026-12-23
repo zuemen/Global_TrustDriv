@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   en: {
     brandName: 'GLOBAL TRUSTDRIVE',
-    brandSub: 'AI Native Notary Platform',
+    brandSub: 'Demo only, not a notary service',
     navStatus: 'System online',
     scenarioSetup: 'Scenario setup',
     jurisdiction: 'Target jurisdiction',
@@ -34,7 +34,7 @@ export const TRANSLATIONS = {
   },
   zh: {
     brandName: 'GLOBAL TRUSTDRIVE',
-    brandSub: 'AI 原生公證平台',
+    brandSub: '展示用途，不是公證服務',
     navStatus: '系統運行中',
     scenarioSetup: '情境設定',
     jurisdiction: '目標國家',
@@ -67,7 +67,7 @@ export const TRANSLATIONS = {
   },
   ko: {
     brandName: 'GLOBAL TRUSTDRIVE',
-    brandSub: 'AI 네이티브 공증 플랫폼',
+    brandSub: '데모 전용, 공증 서비스 아님',
     navStatus: '시스템 온라인',
     scenarioSetup: '시나리오 설정',
     jurisdiction: '대상 국가',

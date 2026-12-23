@@ -209,10 +209,10 @@ export default function MainPage() {
                   Global TrustDrive
                 </p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight text-white md:text-5xl">
-                  Credential intelligence for cross-border approvals.
+                  AI summary demo for cross-border applications.
                 </h2>
                 <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 md:text-base">
-                  Upload credentials, validate them against jurisdiction rules, and present a polished decision summary with shareable evidence.
+                  示範資料，未查驗文件。Upload files to get an AI-written summary. No authenticity, compliance or identity check is performed.
                 </p>
               </div>
 

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
-from services import db, ssi, trust_engine, vaultsage
+from services import db, trust_engine, vaultsage
 
 load_dotenv()
 
@@ -70,9 +70,8 @@ async def trust_notary(
     print(f"\n[NOTARY] {goal} / {targetCountry} — {len(files)} file(s): {[f['filename'] for f in files]}")
 
     analysis   = await vaultsage.process_documents(VAULT_KEY, files, targetCountry, goal)
-    ssi_result = ssi.verify([f["filename"] for f in files])
-    trust_info = trust_engine.calculate_credibility(ssi_result, analysis["advantage_analysis"])
-    advantage  = trust_engine.evaluate_advantage(goal, trust_info["score"])
+    trust_info = trust_engine.calculate_credibility()
+    advantage  = trust_engine.evaluate_advantage()
 
     proto = "https" if request.headers.get("x-forwarded-proto") == "https" or request.url.scheme == "https" else "http"
     host  = request.headers.get("host") or request.headers.get("x-forwarded-host") or f"localhost:{os.getenv('PORT', '8000')}"
@@ -89,6 +88,7 @@ async def trust_notary(
 
     return {
         "success":         True,
+        "notice":          vaultsage.DEMO_LABEL,
         "trust_info":      {**trust_info, "advantage": advantage},
         "analysis":        analysis,
         "share_link":      local_share_link,
@@ -101,7 +101,17 @@ async def get_share_data(doc_id: str):
     doc = db.get_doc(doc_id)
     if not doc:
         raise HTTPException(404, "Document not found or expired.")
-    return {"success": True, "data": doc}
+    # 改版前存下的報告仍帶有假指標與假等級，輸出時一律覆蓋
+    data = {
+        **doc,
+        "analysis": {
+            **doc["analysis"],
+            "standard_info": vaultsage.DEMO_STANDARD,
+            "converted_metrics": vaultsage.DEMO_METRICS,
+        },
+        "trust_info": trust_engine.calculate_credibility(),
+    }
+    return {"success": True, "notice": vaultsage.DEMO_LABEL, "data": data}
 
 
 @app.post("/api/gap-advisor")
